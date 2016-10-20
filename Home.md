@@ -24,74 +24,118 @@ PAGE_XPATH = { # 定义一组映射key(type=str):value(type=list)
     ],
 }
 ```
-翻页策略
-    翻页方式
-  - 在constant/item_field.py
-    - ITEM_XPATH字典中，定义一组映射key(type=str):value(type=list)， spider_name:[item_xpath1，item_xpath2...]xpath可以定义多个，所得到的结果为所有xpath结果的总和
-     对于不能直接用分类页面中能过xpath直接获取单商品Url及翻页Url的网站，可以在子类中重写parse函数，但务必实现上述6点功能
-parse_item函数：
-    parse_item公共函数的主要功能介绍
-     （1）构造 item，为item赋初始化值
-     （2）为item增加配置的字段
-     （3）为特定网站去重复item
-     （4）记录抓取的数量
-     （5）增发请求抓取特定字段
-      注：可以选择重写parse_item函数，但请务必实现（1）（3）（4）功能，具体实现方式请参见父类代理
-      配置详解：
-      在constrant/item_field.py:ITEM_FIELD字典中，定义一组映射key(type=str):value(type=dict)， spider_name:SPIDER_NAME_DICT
-      SPIDER_NAME_DICT中定义三组映射key(type=str):value(type=list)：
-      1 get:用于定义抓取需要使用的字段
-      2 update:用于定义更新需要使用的字段（parse_item_update使用）
-      3 common:用于定义更新和抓取都需要使用的字段
-      字段定义在一个list中，每个字段为2元元组，结构如下：
-      ('shipping_cost', { # 字段名
-                "xpath": [ # 选择器名称，可以为xpath, re, css
-                    '//*[@id="ourprice_shippingmessage"]/span/b/text()', # 选择器表达式
-                    '//*[@id="ourprice_shippingmessage"]/span/text()',   # 可以有多条选择器表达式，从上往下执行
-                    '//*[@id="saleprice_shippingmessage"]/span/b/text()',# 返回值经转换函数转换后不为空，则执行中止
-                    '//*[@id="saleprice_shippingmessage"]/span/text()',  # 可以同时配置多种选择器
-                    '//*[@id="olpTabContent"]//p[@class="olpShippingInfo"]//span[@class="a-color-secondary"]//text()', # 多种选择器执行顺序为re, xpath, css, 返回值经转换函数转换后不为空，则执行中止
-                ],
-                "function": lambda x, item: extract_shipping_cost_price_from_shipping_cost_string(xpath_exchange(x)), # 转换函数，将选择器的返回值做相应转换，最终得到所需要的数据类型，若得不到所需值，则返回空
-		"extract": lambda item, response: image_urls_from(safely_json_loads(item["color_images"]))# 若经过上述步骤未获取所需值，则可以尝试从item中抽取
-                "request_url": lambda item, response: urljoin(item['response_url'], ''.join(response.xpath('//div[@id="unqualifiedBuyBox"]/div/div[1]/a/@href').extract()).strip()) if item['availability'] == 'other' else None, # 若上述步骤未能得到所需值，则提供url做增发请求操作，用于在下一个页面中获取所需值，下一个页面抽取所需值的选择器及选择表达式可配置到已配置的表达式中，下一个页面使用的转换函数和抽取函数可以使用之前的函数，也可以单独配置，配置的名称为function_after以及extract_after，函数结构保持一致。
-                "default": "$0" # 若上述步骤仍未获取到所需值，则提供默认值
-            }),
-	各函数的输入输出要素
-        1）function: # 转换函数 若为没有此字串，则使用默认转换函数（见下一节）
-	    param1:选择器选择结果
-            param2:item（item字段，其中包含按顺序抽取完毕的字段值）
-            return:字段写入数据库的值或空
-        2）function_after: # 增发请求特定转换函数
-           同上
-        3）extract: # 抽取函数
-            param1:item
-            param2:response
-            return:字段写入数据库的值或空
-	4）extract_after: # 增发请求特定抽取函数
-           同上
-	5）request_url: # 增发请求url生成函数
-	   param1:item
-           param2:response
-           return:增发请求url或空
-        各函数执行顺序 function, extract, request_url, function[_after], extract[_after],任意函数只要返回了非空值，则执行中止，非空值作为最终值赋给item中的字段
-parse_item_update函数:
-parse_item公共函数的主要功能介绍
-     （1）构造 item，为item赋初始化值
-     （2）为item增加配置的字段
-     （3）记录抓取的数量
-     （4）增发请求抓取特定字段
-     注：可以选择重写parse_item_update函数，但请务必实现（1）（2）（3）功能，具体实现方式请参见父类代理
-      配置详解：与parse_item函数相同
+### 翻页策略
+现在web开发中，翻页策略千变万化，很难完全覆盖，目前框架支持4种翻页策略，几乎可以满足90以上网站的使用
+#### 使用xpath翻页
+使用xpath直接将网页中，下一页的url匹配出来，这种方式最为常见，常见一些比较简单的网站，这种情况一般是分类页响应时html中就已经包含下一页的链接信息，所以实现起来最容易。有些网站xpath可能会经常变来变去，所以这种策略支持同时配置多个xpath,不管变成什么样，总有一款适合你，不用担心会抓取重复，框架已实现了去重功能，demo 如下
+```
+"bluefly": [ # 你的爬虫的名字，一般可以是网站的名字
+        '//*[@id="page-content"]//a[@rel="next"]/@href', # 翻页表达式
+        ... # 可以定义多个表达式，所得到的结果为所有xpath结果的总和
+    ],
+```
+#### 通过js渲染后生成翻页链接的网站抓取策略
+这种网站其实非常多，而且样式千变万化，所以该策略不是通过在分类页中抽取下一页来实现翻页的，而是通过分类页动态组建下一页的链接，具体策略分为三种。
+##### 1 通过在链接后面加参数实现翻页
+这种最简单最常见，demo 如下
+```
+"jomashop": [ # 你的爬虫的名字，一般可以是网站的名字
+        r'(.*?)(p=1)(\d+)(.*)', # 翻页表达式
+    ],
+```
+有必要解释一下这个翻页表达式(正则表达式)：
+- 第一组匹配url分页参数前面的部分(不需要修改)
+- 第二组匹配分页参数的名字+等号+起始页的页序数(这个要改，比如你的网站翻页是通过增加page参数来实现的，那么这里面就是page=,后面的数字代表你当前是第几页，如果下一页是page=2，那么这个数字填1,如果下一页page=3,那么这个数字填2)
+- 第三组匹配当前页数(不需要修改)
+- 第四组匹配分页参数后来的值(不需要修改)
+比如http://www.nike.com/abc，第二页为http://www.nike.com/abc?pn=1，第三页为http://www.nike.com/abc?pn=2。
 
+##### 2 通过在链接后面加起始项目序号来实现翻页
+这种比较奇葩，但也有不少， demo如下
+```
+"hushpuppies": [
+        'start',
+    ],
+```
+配置很简单，start的意思是指标记item开始的那个参数，比如有些网站，第一页没有start，第二页变成了start=30，第三页变成了start=60,以此类推你只要把这个参数名称配置上，就可以了。比如http://www.ecco.com/abc，第二页为http://www.ecco.com/abc?start=30，第三页为http://www.ecco.com/abc?start=60。
+
+##### 3 将页数直接嵌入url中来实现翻页
+demo如下
+```
+'timberland': [
+        r'subpath=(/page/)(\d+)(/)',
+```
+- 其中subpath=用来标明该url是用urlpath中某一部分自增来进行翻页
+- 等号后面为正则表达式
+    - 第一组用来匹配自增数字前面可能存在的部分（可为空）
+    - 第二组用来匹配自增数字
+    - 第三组来匹配自增数字后面可能存在的部分（可为空）
+比如 http://www.timberland.com.hk/en/men-apparel-shirts，他的第二页变成了http://www.timberland.com.hk/en/men-apparel-shirts/page/2/，那么其中第一组就是/page/， 第二组是2, 第三组是/。
+### 项目链接配置方式
+打开constant/item_xpath.py
+```
+ITEM_XPATH ={ # 定义一组映射key(type=str):value(type=list)
+    "amazon":[ # 你的爬虫的名字，一般可以是网站的名字
+        '//div[@id="resultsCol"]//div[@class="a-row a-spacing-none"]/a[@class="a-link-normal a-text-normal"]/@href', # 链接xpath表达式，可以定义多个，所得到的结果为所有xpath结果的总和，和翻页xpath一样为了防止网站变来变去
+        '//div[@id="mainResults"]/ul/li//a[@class="a-link-normal s-access-detail-page  a-text-normal"]/@href',
+        '//div[@id="resultsCol"]//div[@class="a-row a-spacing-top-mini"]/a[@class="a-link-normal s-access-detail-page  a-text-normal"]/@href',
+    ],
+```
+一般来说，网站每个项目的链接大都在服务端就将Html渲染完毕，几乎没有通过前端js渲染，我写过几百个网站，就遇到了一个这种前端js渲染，如果真遇到了这种情况，目前框架无能无力，只能在子类中重写parse函数，但请务必实现上述6点功能，不然会出现各种问题。
+
+# parse_item函数主要功能介绍
+- 1 构造 item，为item赋初始化值
+- 2 为item增加配置的字段
+- 3 为特定网站去重复item
+- 4 记录抓取的数量
+- 5 增发请求抓取特定字段
+可以选择重写parse_item函数，但请务必实现（1）（3）（4）功能，具体实现方式请参见父类设置
+## 配置详解：
+打开constrant/item_field.py
+```
+BLUEFLY = [ # 所需获得的详细信息
+
+            ('retail_price', { # 价格字段
+                "xpath": [ # 提取方式, 还可以使用re, css表达式，按xpath, re, css顺序逐一提取，三者至少选择一个
+                    '//*[@id="product-selection"]//span[@class="mz-price-retail-label"]/../text()', # 表达式
+                    .... # 可以配置多个，如果第一个表达式提取为空，会使用下一个表达式提取
+                ],
+                "function": format_html_xpath_common, # 将提取结果转换成所需要的格式，可无，使用默认转换函数
+                "extract": lambda item, response: image_urls_from(safely_json_loads(item["color_images"])), # 抽取函数，若转换函数调用完毕之后返回空，则会调用该函数，并返回结果， 可无
+                "default": "$100" # 默认值， 可无
+                "request_url": lambda item, response: urljoin(item['response_url'], ''.join(response.xpath('//div[@id="unqualifiedBuyBox"]/div/div[1]/a/@href').extract()).strip()) if item['availability'] == 'other' else None, # 若上述步骤未能得到所需值，则提供url做增发请求操作，用于在下一个页面中获取所需值，下一个页面抽取所需值的选择器及选择表达式可配置到已配置的表达式中，下一个页面使用的转换函数和抽取函数可以使用之前的函数，也可以单独配置，配置的名称为function_after以及extract_after，函数结构保持一致。可无
+                "skip": True # 若为True，则这个字段仅存在于抓取函数处理过程中，pipline中会略过这个字段，可无
+            }),
+        ]
+
+
+ITEM_FIELD = { # 所有网站的映射放到这里面
+    "bluefly": BLUEFLY, # 所需获得的详细信息
+}
+```
+### 各函数的输入输出要素
+- function: # 转换函数 若为没有此字串，则使用默认转换函数（见下一节）
+  - param1:选择器选择结果，若使用xpath表达式，则是scrapy.selector.xpath()的返回值
+  - param2:结果集合item（其中包含按顺序抽取完毕的字段值）
+  - return:有效字段或空
+- function_after: # 增发请求特定转换函数
+  - 同上
+- extract: # 抽取函数
+  - param1:结果集合item（其中包含按顺序抽取完毕的字段值）
+  - param2:response 响应对象
+  - return:有效字段或空
+- extract_after: # 增发请求特定抽取函数
+  - 同上
+- request_url: # 增发请求url生成函数
+  - param1:item 结果集合item（其中包含按顺序抽取完毕的字段值）
+  - param2:response 响应对象
+  - return:增发请求url或空
+各函数执行顺序 function, extract, request_url, function[_after], extract[_after],任意函数只要返回了非空值，则执行中止，非空值作为最终值赋给item中的字段
+# 公共函数
 function转换函数公共函数使用
-以下4个公共函数适用于大多，直接在function中配置即可
-1 function_xpath_common # 默认xpath转换函数
-2 function_re_common # 默认re转换函数
-3 format_html_xpath_common # 实现如下，对需要html_format的xpath结果进行转换
-def format_html_xpath_common(x, item):
-    return format_html_string(xpath_exchange(x))
-4 safely_json_re_common # 实现如下，对需要safely_json_loads的re结果进行转换
-def safely_json_re_common(x, item):
-    return safely_json_loads(re_exchange(x).replace('&nbsp;', ''))
+以下4个公共函数适用于大多数简单情况，直接在function中配置即可
+- function_xpath_common # 默认xpath转换函数
+- function_re_common # 默认re转换函数
+- format_html_xpath_common # 若从网页中抽取一段html，可以使用该函数格式化
+- safely_json_re_common # 若从网页中抽取一段json数据，可以使用该函数格式化
 
