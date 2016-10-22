@@ -7,6 +7,6 @@ scrapy下载使用的twisted异步架构，可以在settings配置并发数量�
 - 解析
 通过回调函数parse和parse_item，我们可以从响应体中获取重要信息。比如本框架通过parse函数获取下一页链接及子项目链接，然后生成新的请求，返回给任务队列；通过parse_item函数抓取我们配置好的字段。比一件商品的标题，品牌，价格，尺寸，图片等等，将这些信息保存到一个自定义的Item类实例（结果集）中，然后返回一个该实例。
 - 持久化结果集
-scrapy通过pipline来处理结果集。item实例依次通过每个pipline的process_pipline函数，可能通过dict(item)将数据集转换为字典类型，然后将其保存到文件，excel, mysql, mongodb, hbase等数据库中。
+scrapy通过pipline来处理结果集。item实例依次通过每个pipline的process_item函数，可能通过dict(item)将数据集转换为字典类型，然后将其保存到文件，excel, mysql, mongodb, hbase等数据库中。
 
 具体开发流程请参照官方文档[Scrapy 1.2 documentation](https://doc.scrapy.org/en/latest/index.html)
