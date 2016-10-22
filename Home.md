@@ -84,7 +84,7 @@ ITEM_FIELD = {"bluefly": # spider名称
        ]
    }
 ```
-通用函数的解释说明请参数[函数配置]()
+通用函数的解释说明请参考[item_field函数配置]()
 ## parse函数
 用于抓取分类链接中的所有item url 及所有下一页 url，并生成request用于item抓取及下一页抓取
 ## parse_item函数 
