@@ -7,8 +7,11 @@ scrapy 运行简单分为四个步骤
 - 下载
 scrapy下载使用的twisted异步架构，可以在settings配置并发数量及超时时间，下载前，请求会依次通过下载中间的process_request。用来对请求进行处理，比如增加user-agent等其它请求头，增加代理配置等等，最后会调用callback函数，在本框架中，分类请求为parse函数，子项目请求为parse_item函数。下载结束后，如果下载没有出错，那么响应会依次倒序通过process_response,对响应进行处理，如果下载出错，则会依次倒序通过process_exception，最后调用request errorback函数（settings中需要配置HTTPERROR_ALLOW_ALL=True）。
 - 解析
-通过回调函数parse和parse_item，我们可以从响应体中获取重要信息。比如本框架通过parse函数获取下一页链接及子项目链接，然后生成新的请求，返回给任务队列；通过parse_item函数抓取我们配置好的字段
+通过回调函数parse和parse_item，我们可以从响应体中获取重要信息。比如本框架通过parse函数获取下一页链接及子项目链接，然后生成新的请求，返回给任务队列；通过parse_item函数抓取我们配置好的字段。比一件商品的标题，品牌，价格，尺寸，图片等等，将这些信息保存到一个自定义的Item类实例（结果集）中，然后返回一个该实例。
 - 持久化结果集
+scrapy通过pipline来处理结果集。item实例依次通过每个pipline的process_pipline函数，可能通过dict(item)将数据集转换为字典类型，然后将其保存到文件，excel, mysql, mongodb, hbase等数据库中。
+
+
 
 # 用于webWalker的通用抓取函数功能如下
 ## parse函数
