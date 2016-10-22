@@ -55,8 +55,8 @@ demo如下
     - 第二组用来匹配自增数字
     - 第三组来匹配自增数字后面可能存在的部分（可为空）
 比如 http://www.timberland.com.hk/en/men-apparel-shirts，他的第二页变成了http://www.timberland.com.hk/en/men-apparel-shirts/page/2/，那么其中第一组就是/page/， 第二组是2, 第三组是/。
-## item_xpath 配置方法
 ```
+## item_xpath 配置方法
 ITEM_XPATH ={ # 定义一组映射key(type=str):value(type=list)
     "amazon":[ # 你的爬虫的名字，一般可以是网站的名字
         '//div[@id="resultsCol"]//div[@class="a-row a-spacing-none"]/a[@class="a-link-normal a-text-normal"]/@href', # 链接xpath表达式，可以定义多个，所得到的结果为所有xpath结果的总和，和翻页xpath一样为了防止网站变来变去
