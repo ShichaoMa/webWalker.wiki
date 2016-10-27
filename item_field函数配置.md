@@ -10,7 +10,8 @@ item_xpath中每个spider对应着一个列表排列着要抓取的所有字段�
                 "function": format_html_xpath_common, # 将提取结果转换成所需要的格式，可无，使用默认转换函数
                 "extract": lambda item, response: image_urls_from(safely_json_loads(item["color_images"])), # 抽取函数，若转换函数调用完毕之后返回空，则会调用该函数，并返回结果，否则无效。 可无
                 "default": "$100" # 默认值， 可无
-                "request_url": lambda item, response: urljoin(item['response_url'], ''.join(response.xpath('//div[@id="unqualifiedBuyBox"]/div/div[1]/a/@href').extract()).strip()) if item['availability'] == 'other' else None, # 若通过function, extract之后得到的值仍然为空，则提供url做增发请求操作，用于在其它页面中获取所需值。其它页面抽取所需值的选择器及选择表达式可配置到xpath, re, css对应的表达式中，下一个页面使用的转换函数和抽取函数可以使用之前的函数，也可以单独配置，配置的名称为function_after以及extract_after，函数结构保持一致。可无
+                "request": lambda item, response: (
+(urljoin(item['response_url'],''.join(response.xpath('//div[@id="unqualifiedBuyBox"]/div/div[1]/a/@href').extract()).strip()) if item['availability'] == 'other' else None), None, None, None), # 若通过function, extract之后得到的值仍然为空，则提供url做增发请求操作，用于在其它页面中获取所需值。该函数应该返回一个包含url, cookie, method, body的元组，没有的话设置为None。其它页面抽取所需值的选择器及选择表达式可配置到xpath, re, css对应的表达式中，下一个页面使用的转换函数和抽取函数可以使用之前的函数，也可以单独配置，配置的名称为function_after以及extract_after，函数结构保持一致。可无
                 "skip": True # 若为True，则这个字段仅存在于抓取函数处理过程中，pipline中会略过这个字段，可无
            }),
        ]
@@ -29,11 +30,11 @@ item_xpath中每个spider对应着一个列表排列着要抓取的所有字段�
   - return:有效字段或空
 - extract_after: # 增发请求特定抽取函数
   - 同上
-- request_url: # 增发请求url生成函数
+- request: # 增发请求函数
   - param1:item 结果集合item（其中包含按顺序抽取完毕的字段值）
   - param2:响应对象 HtmlResponse对象
-  - return:增发请求url或空
-各函数执行顺序 function, extract, request_url, function[_after], extract[_after],任意函数只要返回了非空值，则执行中止，非空值作为该字段对应值存储到item结果集
+  - return:（url, cookie, method, body）除url 其它可设为None
+各函数执行顺序 function, extract, request, function_after, extract_after,任意函数只要返回了非空值，则执行中止，非空值作为该字段对应值存储到item结果集
 
 ## 公共函数
 公共函数位于walker.spiders.helper模块中导入即可使用
