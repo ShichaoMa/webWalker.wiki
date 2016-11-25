@@ -36,6 +36,8 @@ item_xpath中每个spider对应着一个列表排列着要抓取的所有字段�
   - return:（url, cookie, method, body）除url 其它可设为None
 各函数执行顺序 function, extract, request, function_after, extract_after,任意函数只要返回了非空值，则执行中止，非空值作为该字段对应值存储到item结果集
 
+### 注：需要增发请求的字段应放在所有字段的最后面，如果有字段放在了增发请求的字段后面，那么该字段将从增发的响应页面中获取，后续字段还可以继续增发请求，理论上可以无限增发。举个例子，第一个项目页面获取到了基本信息product_id, title，price，获取size字段时增发了一个请求，color字段在size字段的后面，那么color字段如果不继续增发请求的话，将使用size增发响应的页面获取。如果color页面也做了增发请求，将在下一次响应时获取color字段。如果size字段后面跟随了一个price字段，则通过增发请求得到的price（若不为空）将覆盖掉之前重到的price。
+
 ## 公共函数
 公共函数位于walker.spiders.helper模块中导入即可使用
 ### 公共转换函数
