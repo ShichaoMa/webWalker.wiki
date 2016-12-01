@@ -40,12 +40,14 @@ item_xpath中每个spider对应着一个列表排列着要抓取的所有字段�
 
 ## 公共函数
 公共函数位于walker.spiders.helper模块中导入即可使用
+
 ### 公共转换函数
 以下4个公共转换函数适用于大多数简单情况，直接在function中配置即可
 - function_xpath_common # 默认xpath转换函数
 - function_re_common # 默认re转换函数
 - format_html_xpath_common # 若从网页中抽取一段html，可以使用该函数格式化
 - safely_json_re_common # 若从网页中抽取一段json数据，可以使用该函数格式化
+
 ### 工具函数
 - xpath_exchange # 将一个Selector对象的结果抽取出来并合并成一个字符串
 - re_exchange # 将re表达式返回的列表结果合并成一个字符串
