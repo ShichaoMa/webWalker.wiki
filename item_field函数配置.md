@@ -18,7 +18,7 @@ item_xpath中每个spider对应着一个列表排列着要抓取的所有字段�
 ```
 其中，function对应转换函数， extract对应抽取函数，request对应其它页面链接返回函数，这里需要一点scrapy知识，scrapy通过Selector进行页面解析，Selector实例有三个方法，xpath, re, css， xpath用的最广，css几乎不用，虽然本框架支持css，但是不推荐使用，不听话，出了bug不概不负责哦！(＝^ω^＝)。xpath函数通过一个xpath,返回xpath配置到的所有信息的Selector对象，调用该对象的extract方法可以返回所有信息的列表，如果没有抓取到任何信息，则返回空列表。re函数返回re表达式中匹配到的所有组的列表。
 对于function及extract函数，字段名称为key，返回值直接做为value存储到结果集item中，下一个字段的函数可以直接使用item中的值，这就是为什么要保证字段抓取顺序的原因。下面分别对函数的规范进行讲解。
-- function: # 转换函数 若为没有此字串，则使用默认转换函数（见下一节）
+- function: # 转换函数 若为没有此字段，则使用默认转换函数（见下一节）
   - param1:选择器选择结果Selector实例
   - param2:结果集item（其中包含按顺序抽取完毕的字段值）
   - return:有效字段或空
