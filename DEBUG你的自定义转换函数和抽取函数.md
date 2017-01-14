@@ -12,6 +12,7 @@ PDB_DEBUG = True
 - 输入value，显示经过转换函数后的值， 若转换函数报错，则value为空
 - 对ex设值为None,则异常不抛出，输入continue, 程序继续进行
 - 从sel_meta中取出相关函数，可以对其进行调用，来观察异常情况
+
 ## 抽取函数报错的一个示例
 ```
 Traceback (most recent call last):
